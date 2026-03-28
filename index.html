@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦕 하진이 탐구 생활 🦕</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Gaegu', cursive; background-color: #f0fff4; }
+        .dino-float { animation: floating 3s ease-in-out infinite; }
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .correct { background-color: #4ade80 !important; color: white; }
+        .wrong { background-color: #f87171 !important; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-x-hidden">
+
+    <div class="fixed top-10 left-5 text-4xl dino-float opacity-50">🦖</div>
+    <div class="fixed bottom-10 right-5 text-4xl dino-float opacity-50" style="animation-delay: 1.5s;">🦕</div>
+    <div class="fixed top-1/2 right-10 text-2xl dino-float opacity-30">🌵</div>
+
+    <div id="game-container" class="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 relative border-4 border-green-200">
+        
+        <div id="start-screen" class="text-center">
+            <h1 class="text-4xl font-bold text-green-600 mb-4">하진이 탐구 생활<br><span class="text-2xl text-green-400 text-nowrap">🦕 퀴즈 챌린지 🦕</span></h1>
+            <p class="text-gray-600 mb-8 leading-relaxed">하진이에 대해 얼마나 알고 있니?<br>만점을 향해 도전해봐!</p>
+            <button onclick="startQuiz()" class="w-full bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-4 rounded-2xl shadow-lg transition-transform active:scale-95">
+                시작하기!
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <span id="progress-text" class="text-green-600 font-bold">문제 1/20</span>
+                <span class="text-2xl">🦖</span>
+            </div>
+            <div id="question-box" class="text-2xl font-bold text-gray-800 mb-8 min-h-[80px]">
+                질문이 들어갈 자리입니다.
+            </div>
+            <div id="answer-buttons" class="space-y-3">
+                </div>
+        </div>
+
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-green-600 mb-4">결과 발표!</h2>
+            <div id="score-display" class="text-5xl font-bold mb-6 text-orange-500">0 / 20</div>
+            <p id="result-comment" class="text-lg text-gray-600 mb-8 italic"></p>
+            <button onclick="location.reload()" class="w-full bg-green-400 hover:bg-green-500 text-white text-xl py-3 rounded-xl transition-all">
+                다시 하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // 파트 1: 취향
+            { q: "하진이가 세상에서 제일 좋아하는 '최애 음식'은?", a: ["불닭볶음면", "치즈라면", "마라탕", "돈가스"], c: 0 },
+            { q: "하진이가 절대 못 먹거나 싫어하는 '기겁 음식'은?", a: ["오이", "가지", "당근", "고수"], c: 1 },
+            { q: "하진이가 카페에 가면 무조건 시키는 '필승 메뉴'는?", a: ["레몬에이드", "아이스아메리카노", "라떼", "치킨(?)"], c: 0 },
+            { q: "하진이가 가장 좋아하는 '행운의 색깔'은?", a: ["하늘색", "노란색", "연두색", "분홍색"], c: 2 },
+            { q: "배고픈 하진이에게 딱 하나만 줄 수 있다면?", a: ["치킨", "피자", "떡볶이", "햄버거"], c: 2 },
+            
+            // 파트 2: 일상
+            { q: "하진이가 아침에 일어나자마자 가장 먼저 하는 행동은?", a: ["물 마시기", "폰 확인", "알람끄기", "기지개"], c: 2 },
+            { q: "하진이가 가장 자주 사용하는 말버릇은?", a: ["진짜루?", "헉..", "대박", "아니 근데"], c: 1 },
+            { q: "하진이가 쉴 때 가장 즐겨 하는 '비밀 취미'는?", a: ["코스프레", "영화감상", "낮잠자기", "뜨개질"], c: 0 },
+            { q: "하진이의 가방 속 '절대 소지품'이 아닌 것은?", a: ["이어폰", "지갑", "안경", "향수"], c: 3 },
+            { q: "하진이는 아침형 인간일까요, 올빼미형 인간일까요?", a: ["아침형", "올빼미형"], c: 1 },
+
+            // 파트 3: TMI
+            { q: "하진이가 가장 좋아하는 동물(또는 캐릭터)은?", a: ["요시", "바다사자", "고양이", "강아지"], c: 1 },
+            { q: "하진이는 공포 영화를 잘 볼까요?", a: ["눈 가리고 봄", "엄청 잘 봄"], c: 1 },
+            { q: "하진이의 꿈의 여행 장소는?", a: ["뉴욕", "파리", "해왕성", "제주도"], c: 2 },
+            { q: "하진이가 더 사랑하는 계절은?", a: ["여름", "겨울"], c: 1 },
+            { q: "하진이가 가장 좋아하는 노래 장르(가수)는?", a: ["K-POP", "재즈", "보컬로이드", "클래식"], c: 2 },
+
+            // 파트 4: 성격
+            { q: "하진이는 처음 본 사람과 금방 친해지는 편일까요?", a: ["네!", "아니오(X)"], c: 1 },
+            { q: "하진이가 생각하는 자신의 최고 매력 포인트는?", a: ["똑똑함", "귀여움", "멋짐", "시크함"], c: 1 },
+            { q: "하진이가 가장 듣기 좋아하는 마법의 칭찬은?", a: ["천재다", "귀엽다", "성격 좋다", "예쁘다"], c: 1 },
+            { q: "화난 하진이에게 가장 효과적인 약은?", a: ["맛있는 거 먹기", "혼자 노래 듣기", "게임하기", "잠자기"], c: 1 },
+            { q: "하진이의 MBTI는?", a: ["INTP", "ENFP", "ISFJ", "ENTP"], c: 0 }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = quizData[currentIdx];
+            document.getElementById('progress-text').innerText = `문제 ${currentIdx + 1}/${quizData.length}`;
+            document.getElementById('question-box').innerText = q.q;
+            
+            const btnContainer = document.getElementById('answer-buttons');
+            btnContainer.innerHTML = '';
+            
+            q.a.forEach((ans, i) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-green-100 hover:border-green-400 bg-green-50 transition-all text-lg";
+                btn.innerText = ans;
+                btn.onclick = () => checkAnswer(i);
+                btnContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            const buttons = document.querySelectorAll('#answer-buttons button');
+            const correctIdx = quizData[currentIdx].c;
+            
+            // 모든 버튼 클릭 방지
+            buttons.forEach(b => b.disabled = true);
+
+            if (idx === correctIdx) {
+                buttons[idx].classList.add('correct');
+                score++;
+            } else {
+                buttons[idx].classList.add('wrong');
+                buttons[correctIdx].classList.add('correct');
+            }
+
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < quizData.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1000);
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('score-display').innerText = `${score} / ${quizData.length}`;
+            
+            let comment = "";
+            if(score === quizData.length) comment = "와! 당신은 하진이 박사님! 🏆";
+            else if(score >= 15) comment = "하진이랑 정말 친하시군요? 🦖";
+            else if(score >= 10) comment = "하진이를 더 알아가보세요! 🦕";
+            else comment = "하진이가 서운해할지도 몰라요.. 🌵";
+            
+            document.getElementById('result-comment').innerText = comment;
+        }
+    </script>
+</body>
+</html>
